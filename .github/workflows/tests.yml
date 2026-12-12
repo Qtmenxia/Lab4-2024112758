@@ -37,13 +37,7 @@ jobs:
           {
             echo "### Maven Surefire 测试结果"
             echo '```text'
-            grep -h "Tests run" target/surefire-reports/*.txt || echo "target/surefire-reports/ 中没有测试报告"
+            cat target/surefire-reports/*.txt 2>/dev/null | head -50 || echo "target/surefire-reports/ 中没有测试报告"
             echo '```'
-            if [ -f target/surefire-reports/*.txt ] && grep -q "Failures: [1-9]\|Errors: [1-9]" target/surefire-reports/*.txt; then
-              echo "### 失败详情"
-              echo '```text'
-              grep -h -A3 "FAILURE\|AssertionFailedError\|expected:" target/surefire-reports/*.txt || true
-              echo '```'
-            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
