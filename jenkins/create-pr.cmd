@@ -1,12 +1,17 @@
 @echo off
-REM ============================================================================
-REM  Lab4 Jenkins DevOps CI：在 Maven 测试通过后，为 dev -> main 创建 Pull Request
+REM ===========================================================================
+REM Lab4 Jenkins DevOps CI - create the Pull Request dev -> main
 REM
-REM  认证：脚本不保存任何 Token，只从 Jenkins Credentials Binding 注入的
-REM        GH_TOKEN 环境变量读取（GitHub Personal Access Token classic）。
-REM  幂等：先查询是否已存在 dev -> main 的开放 PR，存在则直接返回 0，
-REM        避免 Poll SCM 每次轮询都重复创建 PR。
-REM ============================================================================
+REM Auth  : no token is stored in this script. The GitHub Personal Access Token
+REM         (classic) is injected by the Jenkins Credentials Binding plugin into
+REM         the GH_TOKEN environment variable.
+REM Idempotent: the script first looks for an open dev -> main pull request and
+REM         exits with 0 when one already exists, so that the Poll SCM trigger
+REM         never creates duplicate pull requests.
+REM
+REM NOTE: this file is intentionally pure ASCII so that it is parsed correctly
+REM       by cmd.exe regardless of the active console code page.
+REM ===========================================================================
 setlocal EnableExtensions
 
 if "%GH_TOKEN%"=="" (
@@ -22,7 +27,8 @@ set "PR_TITLE=Auto PR from dev-Jenkins to main"
 set "PR_BODY=This is an auto PR from Jenkins."
 set "PRNUM_FILE=%TEMP%\lab4_jenkins_prnum.txt"
 
-REM --- 定位 gh CLI：优先使用安装目录，其次依赖 PATH（实验手册允许使用绝对路径）
+REM --- locate the GitHub CLI: prefer the installed folder, fall back to PATH
+REM     (the lab handbook allows using an absolute path when PATH is missing)
 set "GH_CMD=gh"
 if exist "E:\tools\gh\bin\gh.exe" set "GH_CMD=E:\tools\gh\bin\gh.exe"
 
@@ -38,7 +44,7 @@ echo Repository : %REPO%
 echo Base branch: %BASE%
 echo Head branch: %HEAD%
 
-REM --- 查询已存在的开放 PR（gh pr list 输出 JSON，用 --jq 取第一个编号）
+REM --- query the already open dev -> main pull request (if any)
 if exist "%PRNUM_FILE%" del /q "%PRNUM_FILE%" >nul 2>&1
 "%GH_CMD%" pr list --repo %REPO% --base %BASE% --head %HEAD% --state open --json number --jq ".[0].number" > "%PRNUM_FILE%" 2>nul
 set "PRNUM="
@@ -50,7 +56,7 @@ if not "%PRNUM%"=="" (
   exit /b 0
 )
 
-REM --- 不存在则创建
+REM --- create it when there is none
 "%GH_CMD%" pr create --title "%PR_TITLE%" --body "%PR_BODY%" --base %BASE% --head %HEAD% --repo %REPO%
 if errorlevel 1 (
   echo [ERROR] gh pr create failed.
