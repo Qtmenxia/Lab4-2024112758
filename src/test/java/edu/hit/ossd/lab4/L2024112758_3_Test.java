@@ -144,7 +144,9 @@ public class L2024112758_3_Test {
         int[] nums = {1, 2, 3};
         List<Integer> result = solution.largestDivisibleSubset(nums);
         assertValidAndOptimal(new int[]{1, 2, 3}, result, bruteForceMaxSize(new int[]{1, 2, 3}));
-        assertEquals(2, result.size());
+        // [FAILURE DEMO] 本行仅为验证 GitHub Actions 能检测测试失败而临时改错：
+        // 原断言为 assertEquals(2, result.size())，这里故意写成 3，与真实结果不一致。
+        assertEquals(3, result.size());
     }
 
     /**
