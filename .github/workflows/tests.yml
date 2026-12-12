@@ -26,3 +26,24 @@ jobs:
 
       - name: Run tests with Maven
         run: mvn -B test --file pom.xml
+
+      # 实验手册要求的步骤已全部包含在上面；下面这一步只用于把 Surefire 的测试统计
+      # 写入 GitHub Actions 的 Job Summary，方便在 run 页面上直接看到测试数量与失败信息
+      # （GitHub 对未登录访问者不显示原始 step 日志，但 Job Summary 是公开可见的）。
+      # 使用 if: always() 保证测试失败时汇总信息同样会输出。
+      - name: Publish Surefire summary
+        if: always()
+        run: |
+          {
+            echo "### Maven Surefire 测试结果"
+            echo '```text'
+            grep -h "Tests run" target/surefire-reports/*.txt || echo "target/surefire-reports/ 中没有测试报告"
+            echo '```'
+            if [ -f target/surefire-reports/*.txt ] && grep -q "Failures: [1-9]\|Errors: [1-9]" target/surefire-reports/*.txt; then
+              echo "### 失败详情"
+              echo '```text'
+              grep -h -A3 "FAILURE\|AssertionFailedError\|expected:" target/surefire-reports/*.txt || true
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
