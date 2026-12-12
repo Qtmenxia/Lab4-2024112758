@@ -46,3 +46,27 @@ mvn clean test
 `.github/workflows/tests.yml` 在每次 `push` 时触发，依次执行：检出代码 → 安装 JDK 17（temurin）→
 缓存 `~/.m2/repository` → `mvn -B test --file pom.xml`。所用 Action 版本与实验手册一致
 （`actions/checkout@v5`、`actions/setup-java@v5`、`actions/cache@v5`）。
+
+## 五、Jenkins DevOps CI（实验 2.3）
+
+Jenkins（Freestyle Project `Lab4-Jenkins-CI`）与本仓库共用同一个 Maven 项目：
+
+```text
+GitHub dev 分支
+      ↓  Poll SCM  H/3 * * * *
+Jenkins 拉取 dev（Source Code Management → Git，SSH 地址 + SSH 私钥凭据）
+      ↓
+Build Step 1：mvn -B test      （测试失败 → 构建失败，后续步骤不执行）
+      ↓
+Build Step 2：jenkins/create-pr.cmd
+      ↓  gh pr create（GH_TOKEN 由 Jenkins Credentials Binding 注入）
+GitHub 上出现 dev → main 的 Pull Request
+```
+
+- 分支约定：`main` 为目标分支，`dev` 为开发分支与 PR 来源；
+- 认证：SSH 私钥以 *SSH Username with private key* 凭据保存在 Jenkins 中；
+  GitHub Personal Access Token 以 *Secret text* 凭据保存，构建时绑定到 `GH_TOKEN`，
+  仓库中不出现任何明文凭据；
+- `jenkins/create-pr.cmd` 会先查询是否已存在 `dev → main` 的开放 PR，
+  已存在则输出编号并正常结束，避免 Poll SCM 反复触发时重复建 PR。
+
